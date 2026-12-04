@@ -1,0 +1,11 @@
+name: pele3-sim-params
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - pip
+  - pip:
+    - emukit

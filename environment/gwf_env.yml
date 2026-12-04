@@ -1,0 +1,8 @@
+name: gwf_env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - gwf
+  - pandas      # needed by workflow.py to read the param file at construction time

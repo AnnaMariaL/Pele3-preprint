@@ -1,0 +1,3 @@
+id,trans_prob,sel_alpha,sel_beta,p_in_PI,p_te
+default_sel,0.093,0.491,15.354,0.012,0.495
+default_neutral,0.077,0.057,16.181,0.055,0.162

@@ -1,0 +1,930 @@
+---
+title: "Figures and tables: Exploring P-element invasion dynamics in experimental D. simulans populations through variance-based sensitivity analysis"
+author: "Anna Maria Langmüller"
+output: html_document
+---
+
+# Purpose
+This Markdown generates the main \& supplementary figures (Fig. 2-5, Fig. S1-S3), Table 2 and the Wilcoxon rank-sum tests reported in the preprint. Fig. 1 is a conceptual figure drawn in Inkscape.
+
+All paths are relative to the root of the repository. The full calibration results ($10^7$ parameter combinations per model, ~1.5 GB) are not part of the repository. Instead, `tools/summarize_calibration.R` reduced them to (i) the 1,000 top-ranked parameter combinations per temperature regime and model, which is sufficient for Fig. 5B, Table 2 and the Wilcoxon tests (all based on the top 100), and (ii) pre-binned data for Fig. S2 and Fig. S3.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = normalizePath("..")) #all paths relative to the repository root
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(patchwork)
+library(purrr)
+library(tibble)
+```
+
+# Functions
+Set _echo = TRUE_ if you want to look at them.
+
+## Data
+```{r functions_data, echo=FALSE}
+#read_sim: read simulation run from file x, returns data.frame()
+read_sim <- function(x) {
+  y <- read.table(x, header = T, sep="\t") #read simulation run
+  x_names <- basename(x) #extract simulation run ID
+  x_names <- gsub("sim_", "", x_names)
+  x_names <- gsub("[.]txt","",x_names)
+  y$ITER <- as.integer(x_names)
+  y$GEN <- y$GEN - 1 #0-based comparison
+  return(y)
+}
+
+#formatting of GP predictions 
+prep_gp_data <- function(gp_path, scenario, is_hot_cage) {
+  gp_df <- read.table(gp_path, header = T, sep = "\t")
+  gp_df <- gp_df %>% filter(id == scenario)
+  if (is_hot_cage)
+    gp_df <- gp_df %>% filter(generation <= 60)
+  return(gp_df)
+}
+
+#add_s: add avg. selection coefficient to data frame 
+add_s <- function(df) {
+  df$s <- df$sel_alpha / (df$sel_alpha + df$sel_beta)
+  return(df)
+}
+
+#read_test_data: read test data data frames and format for comparison
+read_test_data <- function(my_path) {
+  df <- read.csv(my_path, header = T, sep = "\t")
+  return(df)
+}
+
+#read_first_and_total_effects: read 1st and total Sobol indices 
+read_first_and_total_effects <- function(sa_paths) {
+  sa_df <- lapply(names(sa_paths), function(model) {
+  df <- read.table(sa_paths[[model]][1], header = T)
+  df$model <- model
+  return(df)
+})
+ sa_df <- do.call("rbind", sa_df)
+ return(sa_df)
+}
+
+#reformat_SA_result: long format of S1, ST results for barplot (effect = [S1, ST] instead of 2 columns with S1_effect, ST_effect)
+reformat_SA_result <- function(SA_df) {
+  SA_long_df <- SA_df %>% 
+  pivot_longer(
+    cols = c(S1, ST),
+    names_to = "effect",
+    values_to = "estimate"
+  ) %>%
+  mutate(
+    conf = case_when(
+      effect == "S1" ~ S1_conf,
+      effect == "ST" ~ ST_conf
+    ),
+    lower = estimate - conf,
+    upper = estimate + conf,
+    effect = recode(
+      effect,
+      S1 = "First-order effect",
+      ST = "Total effect"
+    )
+  )
+  return(SA_long_df)
+}
+
+
+#read_second_order_effects: read pairwise (2nd-order) Sobol indices for all models
+read_second_order_effects <- function(sa_paths) {
+  sa2_df <- lapply(names(sa_paths), function(model) {
+    df <- read.csv(sa_paths[[model]][2], sep = "\t", header = T)
+    df$model <- model
+    return(df)
+  })
+  sa2_df <- do.call("rbind", sa2_df)
+  return(sa2_df)
+}
+
+
+#format_second_order_effects: subset to focal_gen, canonicalize pair order to match param_order,
+#flag CI-significant tiles, and rank top interactions per model
+format_second_order_effects<- function(SA2_df, focal_gens, param_order = PARAM_ORDER) {
+
+  SA2_formatted <- SA2_df %>%
+    filter(time_point %in% focal_gens) %>%
+    mutate(
+      p1_rank = match(parameter_1, param_order),
+      p2_rank = match(parameter_2, param_order),
+      #canonicalize: parameter_1 = whichever parameter comes first in param_order
+      new_p1 = ifelse(p1_rank <= p2_rank, parameter_1, parameter_2),
+      new_p2 = ifelse(p1_rank <= p2_rank, parameter_2, parameter_1),
+      parameter_1 = factor(new_p1, levels = param_order),
+      parameter_2 = factor(new_p2, levels = param_order),
+      significant = (S2 - S2_conf > 0) | (S2 + S2_conf < 0) #CI does not overlap 0, either sign
+    ) %>%
+    select(-p1_rank, -p2_rank, -new_p1, -new_p2)
+
+  SA2_ranked <- SA2_formatted %>%
+    group_by(model, time_point) %>%
+    arrange(desc(S2), .by_group = TRUE) %>%
+    mutate(rank = ifelse(significant, row_number(), NA)) %>%
+    ungroup()
+
+  return(SA2_ranked)
+}
+
+#extract_param_top_percentile: calculate top, avg, and range for param for top-ranked <cutoff_count> combinations
+extract_param_top_count <- function(df, cutoff_count, stat, param) {
+  df_candidates <- df %>% slice_min(order_by = .data[[stat]], n = cutoff_count)
+  top_value <- round(df_candidates[[param]][[which.min(df_candidates[[stat]])]], 4)
+  avg_value <- round(mean(df_candidates[[param]]), 4)
+  range_value <- round(range(df_candidates[[param]]), 4)
+  res <- c(top = top_value, mean = avg_value, min = range_value[1], max = range_value[2])
+  return(res)
+}
+
+#describe_DFE: calculate proportion of beta distribution with effectively neutral s (co-dominance assumption)
+describe_DFE <- function(alpha, beta , Ne, n = 1e6) {
+  exp_s <- alpha / (alpha + beta) #calculate expected s
+  
+  X <- rbeta(n = n , shape1 = alpha, shape2 = beta) #simulate DFE
+
+  p_neutral <- sum( (Ne * X ) < 1)/n #percentage effectively neutral 
+  #print(paste("Exp avg:", exp_s, "Obs avg:", mean(X), sep = " ")) #sanity check
+  
+  return(p_neutral)
+} 
+
+#calculate proportion of effectively neutral s-values for <cutoff_count> top-ranked parameter combinations
+extract_neutral_top_percentile <- function(df, cutoff_count, stat, alpha, beta, Ne) {
+  
+  df_candidates <- df %>% slice_min(order_by = .data[[stat]], n = cutoff_count)
+  #print(nrow(df_candidates)) #sanity check
+  p_neutral <- sapply(
+    seq_len(nrow(df_candidates)),
+    function(i) {
+      describe_DFE(
+        alpha = df_candidates[[alpha]][i],
+        beta = df_candidates[[beta]][i],
+        Ne = Ne
+      )
+    }
+  )
+  
+  top_value <- round(p_neutral[which.min(df_candidates[[stat]])], 4)
+  avg_value <- round(mean(p_neutral), 4)
+  range_value <- round(range(p_neutral), 4)
+  
+  res <- c(top = top_value, mean = avg_value, min = range_value[1], max = range_value[2])
+  return(res)
+}
+
+
+#get_calibration_overview: display overview of top-X ranked parameters
+get_calibration_overview <- function(df, stat, candidate_threshold, params, ne) {
+  df$rank <- rank(df[[stat]], ties.method = "average") #rank by statistic
+  df$s <- df$sel_alpha/(df$sel_alpha + df$sel_beta) #calculate selection coefficient
+  param_ranges <- sapply(c(params, "s", "rank", stat), function(k) #calculate param ranges
+    extract_param_top_count(df, candidate_threshold, stat, k))
+  param_ranges <- t(param_ranges) #reformat sapply output
+  p_neutral <- extract_neutral_top_percentile(df, candidate_threshold, #calculate DFEs
+                               stat = stat, alpha = "sel_alpha", beta = "sel_beta", Ne = ne) #!CAUTION, sel_alpha, sel_beta hard-coded here
+  param_ranges <- rbind(param_ranges, p_neutral) #add to result 
+  return(param_ranges) #return overview
+}
+```
+
+
+## Plots 
+```{r functions_plotting, echo=FALSE}
+
+#general paper theme for plots
+paper_theme <- function() {
+  theme_minimal(base_size = 14, base_family = "Arial")
+}
+
+#plot_exp_vs_predictions: plot hot + cold cage data against GP model prediction + SLiM runs 
+#cage_exp: empirical data
+#gp_hot: GP model predictions, hot data
+#gp_cold: GP model predictions, cold data
+#slim_path_hot: Path to SLiM runs, hot data
+#slim_path_cold: Path to SLiM runs, cold data 
+#plot_colors: plot colors to be used 
+plot_exp_vs_predictions <- function(cage_exp, gp_hot, gp_cold, slim_path_hot, slim_path_cold,
+                                    plot_colors) {
+  
+  #reformat empirical data for plotting
+  temp <- cage_exp %>% filter(TEMP == "base") 
+  base_reps <- rbind(temp, temp)
+  base_reps$TEMP <- rep(c("hot", "cold"), each = 3)
+  evolved_reps <- cage_exp %>% filter(TEMP != "base")
+  cage_exp <- rbind(base_reps, evolved_reps)
+
+  #reformat GP predictions for plotting
+  gp_hot$TEMP <- "hot"
+  gp_cold$TEMP <- "cold"
+  gp_df <- rbind(gp_hot, gp_cold)
+
+  #read SLiM runs, hot cage 
+  slim_files_hot <- list.files(slim_path_hot, pattern = glob2rx("*txt"), full.names = T)
+  slim_runs_hot <- sapply(slim_files_hot, read_sim, simplify = F)
+  slim_runs_hot <- do.call("rbind", slim_runs_hot)
+  slim_runs_hot$TEMP <- "hot"
+  slim_runs_hot <- slim_runs_hot[-which(slim_runs_hot$GEN > 60),]
+
+  #read SLiM runs, cold cage 
+  slim_files_cold <- list.files(slim_path_cold, pattern = glob2rx("*txt"), full.names = T)
+  slim_runs_cold <- sapply(slim_files_cold, read_sim, simplify = F)
+  slim_runs_cold <- do.call("rbind", slim_runs_cold)
+  slim_runs_cold$TEMP <- "cold"
+
+  slim_df <- rbind(slim_runs_hot, slim_runs_cold)
+
+  #calculate avg. & percentiles across sim runs 
+  slim_plot <- slim_df %>% 
+    group_by(GEN,TEMP) %>%
+      summarise(
+        Q025 = quantile(CN_Hap, 0.025, na.rm = TRUE),
+        mean_CN = mean(CN_Hap, na.rm = TRUE),
+        Q975 = quantile(CN_Hap, 0.975, na.rm = TRUE),
+        .groups = "drop"
+      )
+  
+  #build plot  
+  g <- ggplot(data = cage_exp)
+  g <- g + geom_point(aes(x = GEN, y = CN_Hap, group = interaction(REP, TEMP),
+                          col = as.factor(TEMP)), alpha = 0.5, show.legend = FALSE)
+  g <- g + geom_line( aes(x = GEN, y = CN_Hap, group = interaction(REP, TEMP),
+                          col = as.factor(TEMP)), alpha = 0.5, show.legend = FALSE)
+
+  g <- g + geom_errorbar(data = slim_plot %>% filter(GEN %in% unique(cage_exp$GEN),TEMP %in% unique(cage_exp$TEMP)),
+                         aes(x = GEN, ymin = Q025, ymax = Q975, col = as.factor(TEMP)),
+                         width = 1, linewidth = 0.5, show.legend = FALSE)
+
+  g <- g + geom_point(data = gp_df %>% filter(generation <= max(cage_exp$GEN), TEMP %in% unique(cage_exp$TEMP)),
+                      aes(x = generation, y = CN_pred, fill = TEMP),
+                      size = 4, shape = 23)
+  g <- g + coord_cartesian(xlim = c(0, 100), ylim = c(0, 25))
+  g <- g + ylab("P-element copy number\n(per haploid genome)") + xlab("Generation")
+  g <- g + scale_fill_manual("Regime", values = plot_colors)
+  g <- g + scale_color_manual("Regime", values = plot_colors)
+  g <- g + paper_theme()
+  return(g)
+}
+
+#plot_s_top_candidates: contrast s distribution of top <candidate_count> hot and cold candidates
+plot_s_top_candidates <- function(df, candidate_count, plot_colors) {
+  df <- add_s(df)
+  df_plot <- bind_rows(
+          df %>% slice_min(sum_NRMSE_hot,  n = candidate_count) %>% mutate(TEMP = "hot"),
+          df %>% slice_min(sum_NRMSE_cold, n = candidate_count) %>% mutate(TEMP = "cold"))
+  df_plot$s <- df_plot$s * (-1) #negative selection has been modeled 
+  #build plot 
+  g <- ggplot(df_plot, aes(x = TEMP, 
+                                   y = s, 
+                                   fill = TEMP))
+  g <- g + geom_violin(trim = TRUE) 
+  g <- g + geom_boxplot(width = 0.15, fill = "white")
+  g <- g + scale_fill_manual("Regime", values = plot_colors)
+  g <- g + coord_cartesian(ylim =  c(-0.075, 0.001))
+  g <- g + labs(y = paste("Average selection coefficient\n(top ", format(candidate_count, big.mark = ",")," candidates)", sep = ""),
+                x = "Regime")
+  g <- g + paper_theme()
+  return(g)
+}
+
+
+#plot_sim_TE_CN_range: plot range of (simulated) TE CN in my_df_list across time
+  #my_df_list: list of data frames with (simulated) TE CNs over time
+  #xlim, ylim: axis range for plot
+  #x_breaks: breaks on x-axis 
+plot_sim_TE_CN_range <- function(my_df_list, plot_colors,
+                                 xlim = c(0, 100),ylim = c(0, 125), 
+                                 x_breaks = seq(0, 100, 10)) {
+  
+  df_plot <- bind_rows( #calculate summary stats per model and time point 
+    lapply(names(my_df_list), function(k) {
+      my_df_list[[k]] %>%
+        group_by(GEN) %>%
+        summarise(
+          Q001 = quantile(CN_Hap_mean, 0.01,  na.rm = TRUE),
+          Q250 = quantile(CN_Hap_mean, 0.25, na.rm = TRUE),
+          Q500 = quantile(CN_Hap_mean, 0.50,  na.rm = TRUE),
+          Q750 = quantile(CN_Hap_mean, 0.75, na.rm = TRUE),
+          Q990 = quantile(CN_Hap_mean, 0.99, na.rm = TRUE),
+          .groups = "drop"
+        ) %>% mutate(model = k)
+      }))
+  
+  df_plot$model <- factor(df_plot$model, levels = names(my_df_list))
+  
+  #build plot 
+  g <- ggplot(df_plot, aes(x = GEN))
+  g <- g + geom_ribbon(aes(ymin = Q001, ymax = Q990, fill = model),
+      alpha = 0.25, colour = NA)
+  g <- g + geom_ribbon(aes(ymin = Q250, ymax = Q750, fill = model),
+      alpha = 0.50, colour = NA)
+  g <- g + geom_line(aes(y = Q500, col = model))
+  g <- g + geom_point(aes(y = Q500, col = model), size = 1.5)
+  
+  g <- g + facet_grid(. ~ model)
+  
+  g <- g + scale_fill_manual(values = plot_colors, guide = "none")
+  g <- g + scale_color_manual(name = "Model", values = plot_colors)
+  g <- g + coord_cartesian(xlim = xlim, ylim = ylim)
+  g <- g + scale_x_continuous(breaks = x_breaks)
+  g <- g + labs(x = "Generation",
+                y = "P-element copy number\n(per haploid genome)")
+  g <- g + paper_theme()
+  return(g)
+}
+
+
+#plot_sim_examples: plot example TE CN trajectories from simulations 
+  #df = test data frame list
+  #x_breaks = breaks for x-axis
+  #my_seed = set seed for reproducibility
+  #plot_colors = colors for different model types
+plot_sim_examples <- function(df, x_breaks, my_seed, plot_colors) {
+  set.seed(my_seed) #for reproducible trajectory picks 
+  
+  sample_traj <- lapply(names(df), function(model) { #pick 3 sims / model
+    sample_ids <- sample(unique(df[[model]]$ROW_INDEX),3, replace = F)
+    df[[model]] %>% filter(ROW_INDEX %in% sample_ids) %>% 
+    mutate(model = model) %>% select(ROW_INDEX, GEN, CN_Hap_mean, model)
+    })
+
+  sample_traj <- do.call("rbind", sample_traj)
+  
+  #build plot 
+  g <- ggplot(sample_traj,
+            aes(x = GEN, y = CN_Hap_mean, 
+                group = interaction(ROW_INDEX, model),
+                col = model))
+  g <- g + geom_line() + geom_point(size = 1.5)
+  g <- g + scale_color_manual(name = "Model", values = plot_colors)
+  g <- g + scale_x_continuous(breaks = x_breaks)
+  g <- g + labs(x = "Generation",
+                y = "P-element copy number\n(per haploid genome)")
+  g <- g + paper_theme()
+  return(g)
+  
+}
+
+#make_barplots: plot 1st and total order effects of global SA
+#df = data frame with results of global SA
+#focal_gen = generation for which SA will be shown
+#plot_colors = colors for first and total order effect
+make_barplots <- function(df, focal_gen, plot_colors, 
+                          param_order = PARAM_ORDER,
+                          param_labels = PARAM_LABELS) {
+  
+  df_plot <- df %>% filter(time_point == focal_gen) #filter focal gen
+  df_plot <- reformat_SA_result(df_plot) #reformat data frame for plotting
+  df_plot$parameter <- factor(df_plot$parameter, levels = param_order, ordered = T)
+  
+  #build plot
+  g <- ggplot(df_plot, aes(x = parameter, y = estimate, fill = effect))
+  g <- g + geom_col(position = position_dodge(width = 0.8), width = 0.7)
+  g <- g + geom_errorbar(aes(ymin = lower, ymax = upper),
+    position = position_dodge(width = 0.8),
+    width = 0.2)
+  g <- g + scale_x_discrete(labels = unname(param_labels))
+  g <- g + facet_wrap("model", ncol = 1)
+  g <- g + paper_theme()
+  g <- g + labs(x = "Parameter", y = "Sobol' index", title = "First-order & total effects")
+  g <- g + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  g <- g + scale_fill_manual("", values = plot_colors)
+  g <- g + theme(legend.position = "bottom")
+  return(g)
+}
+
+#plot_second_order_effects: heatmap for second order effects
+plot_second_order_effects<- function(SA2_df, focal_gen, plot_colors,
+                                           param_order = PARAM_ORDER,
+                                           param_labels = PARAM_LABELS,
+                                           model_order = c("basic", "excision", "paramutation")) {
+
+  SA2_ranked <- format_second_order_effects(SA2_df, focal_gen, param_order = param_order)
+  SA2_ranked$model <- factor(SA2_ranked$model, levels = model_order)
+
+  top3 <- SA2_ranked %>% filter(rank <= 3)
+
+  g <- ggplot(SA2_ranked, aes(x = parameter_1, y = parameter_2, fill = S2))
+  g <- g + geom_tile()
+
+  g <- g + geom_tile(data = filter(SA2_ranked, significant),
+    fill = NA, color = "black", linewidth = 0.5, linetype = "solid")
+
+  g <- g + geom_text(data = top3, aes(label = rank), size = 3, fontface = "bold", color = "black")
+  
+  if (length(focal_gen) == 1) {
+        g <- g + facet_wrap(~model, ncol = 1)
+        g <- g + coord_fixed()
+  }
+
+  if (length(focal_gen) > 1)
+      g <- g + facet_grid(model ~ time_point) #rows = model type, columns = generation
+  
+  g <- g + scale_fill_gradient2(low = plot_colors["low"],
+                                mid = plot_colors["mid"],
+                                high = plot_colors["high"],
+    midpoint = 0, name = "Second-order\nSobol' index",
+    breaks = scales::breaks_pretty(n = 4))
+
+  #limits = param_order + drop = FALSE keeps axis order/content identical across facets and matched to panel A
+  g <- g + scale_x_discrete(limits = param_order, labels = param_labels, drop = FALSE)
+  g <- g + scale_y_discrete(limits = param_order, labels = param_labels, drop = FALSE)
+
+  g <- g +  labs(x = "", y = "")
+  g <- g + paper_theme()
+  g <- g + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  g <- g + theme(legend.position = "bottom")
+  g <- g + labs(title = "Second-order effects")
+
+  return(g)
+}
+
+#plot_time_resolved_SA: plot S1 & ST over time for different model types
+plot_time_resolved_SA <- function(df, plot_colors, 
+                                  param_order = PARAM_ORDER,
+                                  param_labels = PARAM_LABELS) {
+  
+  df_plot <- reformat_SA_result(df)  #reformat data frame 
+  df_plot$parameter <- factor(df_plot$parameter, levels = param_order, ordered = T)
+  
+  #build plot 
+  g <- ggplot(df_plot, aes(x = time_point, y = estimate, colour = parameter))
+  g <- g + geom_point() + geom_line()
+  g <- g + geom_errorbar(aes(ymin = lower, ymax = upper, colour = parameter))
+  g <- g + facet_grid(effect ~ model)
+  g <- g + labs(y = "Sobol' index", x = "Generation")
+  g <- g + scale_color_manual("Parameter", values = plot_colors,
+                              labels = unname(param_labels))
+  g <- g + scale_x_continuous(breaks = seq(0, 100, 25))
+  g <- g + coord_cartesian(ylim = c(0, 1))
+  g <- g + paper_theme()
+  g <- g + theme(legend.position = "bottom")
+  return(g)
+  
+  }
+
+#plot_NRMSE_range: plot NRMSE range for hot|cold cage model calibration for different model types
+#hist_df: pre-binned histogram of log10(NRMSE_sum) (tools/summarize_calibration.R: 100 bins, as geom_histogram(bins = 100))
+plot_NRMSE_range <- function(hist_df, plot_colors, model_order = c("basic", "excision", "paramutation")) {
+  hist_df$dataset <- factor(hist_df$dataset, levels = model_order)
+
+  g <- ggplot(data = hist_df, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, col = cage)) #stacked, as geom_histogram()
+  g <- g + geom_rect(fill = "transparent")
+  g <- g + paper_theme()
+  g <- g + facet_wrap(~ dataset, nrow = 1)
+  g <- g + scale_color_manual("Regime", values = plot_colors)
+  g <- g + labs(x = expression(log[10]("NRMSE"["sum"])), y = "count")
+
+  return(g)
+}
+
+#plot_nrmse_over_time: plot GP test dat NRMSE for different generations and model types
+plot_nrmse_over_time <- function(df_list, plot_color) {
+  
+  #reformat data frame list for plotting   
+  df_long <- purrr::imap_dfr(df_list, function(df, name) {
+      df %>% filter(GEN > 0) %>%
+        select(ROW_INDEX, GEN, CN_Hap_mean, pred) %>%
+        mutate(
+          model = name
+        )
+    })
+
+# compute NRMSE per panel (one value per model x GEN combination)
+  df_nrmse <- df_long %>%
+    group_by(model, GEN) %>%
+    summarise(
+      NRMSE = sqrt(mean((pred - CN_Hap_mean)^2)) / (mean(CN_Hap_mean)),
+      .groups = "drop"
+    ) %>%
+    mutate(label = paste0("NRMSE: ", round(NRMSE, 3)))
+
+  #build plot 
+  g <- ggplot(data = df_long, aes(x = CN_Hap_mean, y = pred))
+  g <- g + geom_point(alpha = 0.25)
+  g <- g + facet_grid(model ~ GEN)
+  g <- g + geom_abline(slope = 1, intercept = 0, col = plot_color)
+  
+  g <- g + geom_text( #add NRMSE values 
+    data = df_nrmse,
+    aes(x = 20, y = 5, label = label),
+    hjust = -0.05, vjust = 1.3,
+    inherit.aes = FALSE,
+    size = 2.75
+  )
+
+  g <- g + paper_theme()
+  g <- g + xlab("SLiM P-element copy number")
+  g <- g + ylab("GP P-element copy number")
+  g <- g + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  return(g)
+}
+
+
+#plot_min_deviation_heatmap: plot NRMSE_hot|cold binned by param1xparam2, highlight bottom 5% NRMSE per panel
+#df_binned = minimum NRMSE per quantile bin of param1 x param2 (tools/summarize_calibration.R, 25 bins per parameter)
+plot_min_deviation_heatmap <- function(df_binned, param1, param2, plot_colors = PAPER_COLORS$NRMSE){
+  param_labels <- PARAM_LABELS[c(param1, param2)]
+
+  #restore bin order
+  lev1 <- unique(df_binned[order(df_binned$param1_bin_index), "param1_bin"])
+  lev2 <- unique(df_binned[order(df_binned$param2_bin_index), "param2_bin"])
+  df_binned <- df_binned %>%
+    mutate(param1_bin = factor(param1_bin, levels = lev1),
+           param2_bin = factor(param2_bin, levels = lev2),
+           condition = factor(condition, levels = c("hot", "cold")))
+
+  #compute per-panel percentile rank
+  df_binned <- df_binned %>%
+    group_by(condition) %>%
+    mutate(
+      percentile  = percent_rank(min_stat),   # 0 = lowest NRMSE in this panel, 1 = highest
+      top_region  = percentile <= 0.05,       # bottom 5% by rank, within this panel
+      best_region = percentile == 0
+    ) %>%
+    ungroup()
+  
+  #build plot
+  g <- ggplot(data = df_binned, aes(x = param1_bin, y = param2_bin, fill = percentile))
+  g <- g + geom_tile()
+  g <- g + geom_point(data = filter(df_binned, best_region), #highlight lowest NRMSE per panel
+                       shape = 8, color = PAPER_COLORS$highlight, size = 2.5, stroke = 1) 
+  g <- g + geom_point(data = filter(df_binned, top_region & !best_region), #highlight bottom 5 % by rank per panel
+                                    shape = 20, color = PAPER_COLORS$highlight, size = 2.5, stroke = 1, alpha = 0.5)
+  g <- g + facet_wrap(~ condition, nrow = 2)
+  g <- g + scale_fill_gradient(low = plot_colors["low"], high = plot_colors["high"],
+                               name = "Percentile\n(0 = best)",
+                              labels = scales::percent)
+  g <- g + paper_theme()
+  g <- g + coord_fixed()
+  g <- g + labs(x = param_labels[1], y = param_labels[2])
+  g <- g + theme(axis.text.x = element_text(angle = 90, hjust = 1))
+  return(g)
+}
+```
+
+
+# Global Variables
+
+* **PAPER_COLORS**: Color Scheme for the figures 
+* **CALIBRATION_PATHS**: vector with path to the top-ranked calibration results (basic, excision, paramutation)
+* **FIGS2_PATH**, **FIGS3_PATH**: pre-binned calibration results for Fig. S2 and Fig. S3
+* **PARAMS**: model parameters 
+* **NE_HOT**: effective population size, hot cages (from Table S9, Kofler et al. (2022), MBE)
+* **NE_COLD**: effective population size, cold cages (from Table S9, Kofler et al. (2022), MBE)
+* **CANDIDATE_COUNT**: number of top-ranked parameter combinations considered for model calibration results (Table 2, Fig. 5)
+* **EMP**: path to empirical data (EE cages hot \& cold)
+* **PRED_GP_PATH**: list of paths to user-specified GP-predictions (basic, excision, paramutation)
+* **SLIM_PATH**: path to raw simulation runs used for error bars in "best fit" plots (basic, excision, paramutations)
+* **TEST_DATA_PATH**: list of paths to GP test-set predictions vs. SLiM simulations (basic, excision, paramutation)
+* **SA_PATH**: list of paths to global sensitivity analysis results (basic, excision, paramutation)
+* **FIG_SAVE**: boolean; if set to TRUE, figures will be saved into FIG_DIR.
+* **FIG_DIR**: output folder for figures
+
+**Note: ** During earlier stages of the project, the _basic_ model was also referred to as _default_ model. For the sake of reproducibility, some identifiers inside the result files still contain _default_ (e.g., the scenario ID `default_sel`, or `--model-type default` in the Python scripts). 
+
+```{r global_variables}
+PAPER_COLORS <- list(
+  exp_cages = c(hot = "#971B27",
+                cold = "#040a43"),
+  emp_data = c("#837867"),
+  model_types = c(
+    basic = "#BD9B60",
+    excision = "#5C4738",
+    paramutation = "#1c6c3d"
+  ),
+  Sobol1 = c(
+    "First-order effect" = "#F3D03E",
+    "Total effect" = "#F0B323"
+  ),
+  Sobol2 = c(
+    low = "#D6D2C4",
+    mid = "#FAFCF2",
+    high = "#F0B323"
+  ),
+  Parameters = c(
+    p_te = "#b7a99a",
+    p_in_PI = "#8DB9CA",
+    trans_prob = "#bd9b60",
+    sel_alpha = "#da291c",
+    sel_beta = "#971b2f",
+    p_exc = "#5c4738",
+    p_para = "#1c6c3d"
+  ),
+  highlight = c ("#F0B323"),
+  NRMSE = c(low = "#1c6c3d",
+            mid = "#4B9560",
+            high = "#fafcf2")
+)
+
+
+PARAMS <- c("trans_prob", "sel_alpha", "sel_beta", "p_in_PI", "p_te", "p_exc", "p_para")
+#order of parameter and labels for global sensitivity analysis
+PARAM_ORDER <-  c("p_te", "p_in_PI", "trans_prob", 
+                  "sel_alpha", "sel_beta", "p_exc", "p_para")
+
+PARAM_LABELS <- c(
+  p_te       = expression(italic(p)[carrier]),
+  p_in_PI    = expression(italic(f)[cluster]),
+  trans_prob = expression(italic(u)),
+  sel_alpha  = expression(alpha),
+  sel_beta   = expression(beta),
+  p_exc      = expression(italic(v)),
+  p_para     = expression(italic(f)[paramuts]))
+
+NE_HOT <- 221
+NE_COLD <- 236
+CANDIDATE_COUNT <- 100
+
+CALIBRATION_PATHS <- c("results/calibration/basic/calibration_top1000.tsv.gz",
+                       "results/calibration/excision/calibration_top1000.tsv.gz",
+                       "results/calibration/paramutation/calibration_top1000.tsv.gz")
+names(CALIBRATION_PATHS) <- c("basic", "excision", "paramutation")
+FIGS2_PATH <- "results/calibration/FigS2_NRMSE_histogram.tsv"
+FIGS3_PATH <- "results/calibration/FigS3_paramutation_binned.tsv"
+
+
+EMP <- "data/empirical/P-ele-invasions-emp.tsv"
+
+PRED_GP_PATH <- list()
+PRED_GP_PATH[["basic"]] <- c("results/predictions/basic/hot/predictions_long.tsv",
+                  "results/predictions/basic/cold/predictions_long.tsv")
+PRED_GP_PATH[["excision"]] <- c("results/predictions/excision/predictions_long.tsv")
+PRED_GP_PATH[["paramutation"]] <- c("results/predictions/paramutation/predictions_long.tsv")
+
+TEST_DATA_PATH <- list()
+TEST_DATA_PATH[["basic"]] <- c("models/basic/P-GP-predict.tsv.gz")
+TEST_DATA_PATH[["excision"]] <- c("models/excision/P-GP-predict.tsv.gz")
+TEST_DATA_PATH[["paramutation"]] <- c("models/paramutation/P-GP-predict.tsv.gz")
+
+#100 SLiM replicates for the top-ranked parameter combination (element 1 = hot, element 2 = cold)
+SLIM_PATH <- list()
+SLIM_PATH[["basic"]]        <- c("results/slim_best_fit/basic_hot/",
+                                 "results/slim_best_fit/basic_cold/")
+SLIM_PATH[["excision"]]     <- c("results/slim_best_fit/excision_hot/",
+                                 "results/slim_best_fit/excision_cold/")
+SLIM_PATH[["paramutation"]] <- c("results/slim_best_fit/paramutation_hot/",
+                                 "results/slim_best_fit/paramutation_cold/")
+
+SA_PATH <- list()
+SA_PATH[["basic"]] <- c("results/sensitivity/basic/SA_all_gens.tsv", "results/sensitivity/basic/SA_all_gens_second_order.tsv")
+SA_PATH[["excision"]] <- c("results/sensitivity/excision/SA_all_gens.tsv", "results/sensitivity/excision/SA_all_gens_second_order.tsv")
+SA_PATH[["paramutation"]] <- c("results/sensitivity/paramutation/SA_all_gens.tsv", "results/sensitivity/paramutation/SA_all_gens_second_order.tsv")
+FIG_SAVE <- TRUE
+FIG_DIR <- "figures"
+if (FIG_SAVE) dir.create(FIG_DIR, showWarnings = FALSE)
+```
+
+
+# Load Data
+For each model, we predicted TE invasion curves for $10^7$ parameter combinations. Here, we load the top-ranked parameter combinations (see Purpose).
+
+```{r load_data}
+basic_df <- read.table(CALIBRATION_PATHS[["basic"]], header = T, sep = "\t") #read top-ranked calibration results
+exc_df <- read.table(CALIBRATION_PATHS[["excision"]], header = T, sep = "\t")
+para_df <- read.table(CALIBRATION_PATHS[["paramutation"]], header = T, sep = "\t")
+
+figS2_data <- read.table(FIGS2_PATH, header = T, sep = "\t") #pre-binned data for Fig. S2 & S3
+figS3_data <- read.table(FIGS3_PATH, header = T, sep = "\t")
+
+emp_df <-read.table(EMP, header = T, sep = "\t") #read experimental data 
+
+test_data <- lapply(TEST_DATA_PATH, read_test_data) #read test data
+
+#read 1st and total effects of global sensitivity analysis
+sa1_data <- read_first_and_total_effects(sa_paths = SA_PATH)
+
+#read 2nd order effects of global sensitivity analysis
+sa2_data <- read_second_order_effects(sa_paths = SA_PATH)
+```
+
+# Fig.1: Conceptual figure 
+Has been drawn manually in Inkscape.
+
+# Fig.2: Simulation range
+```{r Fig2_simulation_range}
+my_seed <- 03061993
+
+g_fig2_A <- plot_sim_TE_CN_range(my_df_list = test_data,
+                                 x_breaks = seq(0,100,25),
+                                 plot_colors = PAPER_COLORS$model_types)
+
+g_fig2_B <- plot_sim_examples(df = test_data, 
+                              x_breaks = seq(0,100, 25),
+                              plot_colors = PAPER_COLORS$model_types,
+                              my_seed = my_seed)
+
+
+g_fig2 <- (g_fig2_A + labs(x = NULL)) / g_fig2_B
+
+g_fig2 <- g_fig2 + plot_layout(guides = "collect") + 
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 16, face = "bold"))
+
+g_fig2
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "Fig2.png"), g_fig2, width = 8.25, height = 8.25, bg = "white", dpi = 600, units = "in")
+
+```
+
+# Fig.3: Sobol generation 100
+```{r Fig3_sobol_gen100}
+focal_gen <-100
+
+g_fig3_A <- make_barplots(sa1_data, focal_gen, PAPER_COLORS$Sobol1)
+g_fig3_B <- plot_second_order_effects(sa2_data, focal_gen, PAPER_COLORS$Sobol2)
+
+
+g_fig3 <- g_fig3_A | g_fig3_B
+g_fig3 <- g_fig3 + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 16, face = "bold"))
+
+g_fig3
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "Fig3.png"), g_fig3, width = 8.25, height = 8.25, bg = "white", dpi = 600, units = "in")
+```
+
+# Fig.4: Time-resolved Sobol
+```{r Fig4_time_resolved_Sobol}
+selected_time_points <- c(10, 20, 30, 40, 60, 80, 100)
+
+g_fig4_A <- plot_time_resolved_SA(df = sa1_data, plot_colors = PAPER_COLORS$Parameters)
+g_fig4_B <- plot_second_order_effects(sa2_data, selected_time_points, PAPER_COLORS$Sobol2) + labs(title = element_blank())
+g_fig4 <- g_fig4_A / g_fig4_B
+g_fig4 <- g_fig4 + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 16, face = "bold"))
+
+g_fig4
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "Fig4.png"), g_fig4, width = 11, height = 11, bg = "white", dpi = 600, units = "in")
+```
+
+# Fig.5: Model calibration
+```{r Fig5_model_calibration}
+for (k in list(basic_df, exc_df, para_df)) {
+  
+  top_hot <- k %>% slice_min(sum_NRMSE_hot, n = 1)
+  top_cold <- k %>% slice_min(sum_NRMSE_cold, n = 1)
+  
+  print("Hot cage: ")
+  print(top_hot)
+  print("Cold cage: ")
+  print(top_cold)
+  print("--------------")
+}
+
+s_candidate_count <- CANDIDATE_COUNT #number of top candidates for selection coefficient distribution 
+
+# ------- BASIC MODEL -------- # 
+#Note: basic was called default in earlier phases of the project (thus, the referral to "default_sel")
+gp_hot <- prep_gp_data(PRED_GP_PATH[["basic"]][1], "default_sel", is_hot_cage = T)
+gp_cold <- prep_gp_data(PRED_GP_PATH[["basic"]][2], "default_sel", is_hot_cage = F)
+
+g_basic <- plot_exp_vs_predictions(cage_exp = emp_df, 
+                                     gp_hot = gp_hot, 
+                                     gp_cold = gp_cold, 
+                                     slim_path_hot = SLIM_PATH[["basic"]][1], 
+                                     slim_path_cold = SLIM_PATH[["basic"]][2], 
+                                     plot_colors = PAPER_COLORS$exp_cages)
+g_basic <- g_basic + ggtitle("basic")
+
+g_basic_s <- plot_s_top_candidates(basic_df, s_candidate_count, PAPER_COLORS$exp_cages)
+g_basic_s <- g_basic_s + ggtitle("basic") + theme(legend.position = "none")
+# ------------------------------- # 
+
+
+# ------- EXCISION MODEL -------- # 
+gp_hot <- prep_gp_data(PRED_GP_PATH[["excision"]][1], "excision_sel_hot", is_hot_cage = T)
+gp_cold <- prep_gp_data(PRED_GP_PATH[["excision"]][1], "excision_sel_cold", is_hot_cage = F)
+
+g_excision <- plot_exp_vs_predictions(cage_exp = emp_df,
+                                      gp_hot = gp_hot,
+                                      gp_cold = gp_cold,
+                                      slim_path_hot = SLIM_PATH[["excision"]][1],
+                                      slim_path_cold = SLIM_PATH[["excision"]][2],
+                                      plot_colors = PAPER_COLORS$exp_cages)
+g_excision <- g_excision + ggtitle("excision")
+
+g_excision_s <- plot_s_top_candidates(exc_df, s_candidate_count, PAPER_COLORS$exp_cages)
+g_excision_s <- g_excision_s + ggtitle("excision") + theme(legend.position = "none")
+# ------------------------------- # 
+
+
+# ------- PARAMUTATION MODEL ---- # 
+gp_hot <- prep_gp_data(PRED_GP_PATH[["paramutation"]][1], "paramutations_sel_hot", is_hot_cage = T)
+gp_cold <- prep_gp_data(PRED_GP_PATH[["paramutation"]][1], "paramutations_sel_cold", is_hot_cage = F)
+
+g_para <- plot_exp_vs_predictions(cage_exp = emp_df,
+                                  gp_hot = gp_hot,
+                                  gp_cold = gp_cold,
+                                  slim_path_hot = SLIM_PATH[["paramutation"]][1],
+                                  slim_path_cold = SLIM_PATH[["paramutation"]][2],
+                                  plot_colors = PAPER_COLORS$exp_cages)
+g_para <- g_para + ggtitle("paramutation")
+
+g_para_s <- plot_s_top_candidates(para_df, s_candidate_count, PAPER_COLORS$exp_cages)
+g_para_s <- g_para_s + ggtitle("paramutation") + theme(legend.position = "none")
+
+# ------------------------------ # 
+
+g_fig5_A <- g_basic | g_excision | g_para
+g_fig5_A <- g_fig5_A + plot_layout(axes = "collect", axis_titles = "collect", guides = "collect")
+
+g_fig5_B <- g_basic_s | g_excision_s | g_para_s
+g_fig5_B <- g_fig5_B + plot_layout(axes = "collect", axis_titles = "collect")
+
+g_fig5 <- wrap_plots(
+  wrap_elements(full = patchworkGrob(g_fig5_A)),
+  wrap_elements(full = patchworkGrob(g_fig5_B)),
+  ncol = 1
+) +
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 16, face = "bold"))
+
+g_fig5
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "Fig5.png"), g_fig5, width = 8.25, height = 8.25, bg = "white", dpi = 600, units = "in")
+
+
+#Test: stronger purifying selection in the hot than in the cold regime?
+models <- list(basic = basic_df, excision = exc_df, paramutation = para_df)
+
+wilcox_results <- lapply(names(models), function(m, n = s_candidate_count) {
+  df <- models[[m]]
+  hot  <- df %>% slice_min(sum_NRMSE_hot,  n = n) %>% add_s() %>% pull(s)
+  cold <- df %>% slice_min(sum_NRMSE_cold, n = n) %>% add_s() %>% pull(s)
+  
+  test <- wilcox.test(hot, cold,
+                      alternative = "greater",  # H1: s_hot > s_cold
+                      paired = FALSE,
+                      exact = FALSE)            # exact=FALSE avoids ties warning
+  data.frame(model = m, W = test$statistic, p_raw = test$p.value)
+})
+
+results <- do.call(rbind, wilcox_results)
+results$p_bonf <- p.adjust(results$p_raw, method = "bonferroni")
+print(results)
+
+
+```
+
+# Table 2: Calibration parameters
+```{r Table2_ParamOverview}
+n_params <- 5
+
+for (k in list(basic_df, exc_df, para_df)) {
+  print("####################")
+  print("HOT:")
+  print(get_calibration_overview(k, stat = "sum_NRMSE_hot", candidate_threshold = CANDIDATE_COUNT, params = PARAMS[1:n_params], ne = NE_HOT))
+  print("--------------------")
+  print("COLD:")
+  print(get_calibration_overview(k, stat = "sum_NRMSE_cold", candidate_threshold = CANDIDATE_COUNT, params = PARAMS[1:n_params], ne = NE_COLD))
+  print("####################")
+  n_params <- n_params + 1
+}
+```
+
+# Fig.S1: GP Performance
+```{r FigS1_GP_performance}
+g_FigS1 <- plot_nrmse_over_time(df_list = test_data, plot_color = PAPER_COLORS$highlight)
+g_FigS1
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "FigS1.png"), g_FigS1, width = 11, height = 8.25, bg = "white", dpi = 600, units = "in")
+
+```
+
+# Fig.S2: NRMSE distribution
+```{r FigS2_NRMSE}
+g_figS2 <- plot_NRMSE_range(figS2_data, PAPER_COLORS$exp_cages)
+
+g_figS2
+
+if (FIG_SAVE)
+  ggsave(file.path(FIG_DIR, "FigS2.png"), g_figS2, width = 8.25, height = 8.25, bg = "white", dpi = 600, units = "in")
+
+```
+
+
+# Fig.S3: Best-fit region (paramutation model)
+```{r FigS3_paramutation_ridge}
+g_figS3 <- plot_min_deviation_heatmap(figS3_data, "p_para", "sel_alpha")
+g_figS3
+
+if (FIG_SAVE)
+ ggsave(file.path(FIG_DIR, "FigS3.png"), g_figS3, width = 11, height = 11, bg = "white", dpi = 600, units = "in")
+```
+
+# Session info
+```{r session_info}
+sessionInfo()
+```

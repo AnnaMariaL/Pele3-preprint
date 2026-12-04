@@ -1,0 +1,221 @@
+initialize() { //1st wave: 0.86 P-element CN per haploid genome in generation -
+	if(exists("slimgui")) {
+		defineConstant("P_TRANS", 0.25);			// transposition probability per TE per generation
+		defineConstant("SEL_ALPHA",0.484);			// distribution of fitness effects: alpha for beta distribution
+		defineConstant("SEL_BETA", 10.327);			// distribution of fitness effects: beta for beta distribution
+		defineConstant("P_IN_PI",   0.33);			// piRNA cluster length per chr [unit = proportion]
+		defineConstant("P_HAS_TE", 0.25);		// probability a founder line contains any TE at all
+		defineConstant("P_EXC", 0.0); 		// excision probability per transposing TE per generation
+		defineConstant("P_PARA", 0.0); //fraction of paramutable loci outside piRNA clusters
+		defineConstant("ITER", 1); 				//storage of simulations
+		defineConstant("OUTDIR", getwd()); //output directory
+		defineConstant("OUTFILE", paste(OUTDIR,"/sim_",ITER,".txt",sep="")); //output file (derived)	
+	}
+	defineConstant("N_PER_LINE", 5);			// number of individuals per isofemale line
+	defineConstant("TE_INITIAL", 0.86/(P_HAS_TE * 0.5)); // avg # of TEs initially, per line that contains TEs (derived)
+	defineConstant("TE_VAR", 44.26287); //variance in TE CN abundance in TE carriers (derived from Hill et al. 2016)
+	defineConstant("NBD_PROB", TE_INITIAL/TE_VAR); //success probability for NBD describing TE CN abundance in isofemale lines that carry TEs (derived)
+	defineConstant("NBD_SIZE", TE_INITIAL^2/(TE_VAR - TE_INITIAL)); //number of successes for NBD ~ TE CN in isofemale lines that carry TEs (derived)
+	if (P_PARA > 0.0)
+		defineConstant("PARA_SPACE", asInteger(round(1/P_PARA))); //paramutable loci spacing (derived)
+	else
+		defineConstant("PARA_SPACE", 0);
+	defineConstant("N_CHR",5); 					// number of chromosomes
+	defineConstant("L_CHR",asInteger(324e5));					// length per chromosome in bp
+	defineConstant("L_PI", asInteger(round(P_IN_PI * L_CHR))); //piRNA cluster length per chr (derived, unit = bp)
+	defineConstant("L", N_CHR*L_CHR);			// genome length (derived)
+	defineConstant("PI_START", L_CHR - L_PI);	// first base position in the piRNA cluster (derived)
+	defineConstant("PI_END", L_CHR - 1);			// last base position in the piRNA cluster (derived)
+	defineConstant("N_FOUNDERS", 200);		// number of founder lines
+	defineConstant("N", N_FOUNDERS * N_PER_LINE);		// population size (derived)
+	defineConstant("S_IN_PI", 0.0);			// selection coefficient of TE in a piRNA cluster
+	defineConstant("H", 0.5);					// dominance coefficient of TE (everywhere)
+	defineConstant("R", 4*1e-8);					// recombination rate
+	
+	defineConstant("TAG_IN_PI", 1);
+	defineConstant("TAG_NOT_IN_PI", 0);
+	
+	initializeSex("A");
+	initializeMutationRate(0.0); //no new mutations
+	initializeMutationType("m2", H, "f", 0.0);	// selection coeffs assigned at runtime
+	
+	m2.convertToSubstitution=F; //track all TE insertions (also fixed ones)
+	initializeGenomicElementType("g1", m2, 1.0); //only TE insertions 
+	initializeGenomicElement(g1, 0, L-1); //N_CHR chromosomes, L_CHR length each; L = L_CHR * N_CHR,
+	rates=rep(c(R,0.5),N_CHR); //linkage equilibrium between them 
+	rates=rates[0:(length(rates)-2)];
+	ends=rep(L_CHR,N_CHR*2);
+	ends=ends*repEach(1:N_CHR,2);
+	ends[seq(0,length(ends)-1,2)]=ends[seq(0,length(ends)-1,2)]-1;
+	ends=ends[0:(length(ends)-2)];
+	initializeRecombinationRate(rates,ends); //constant recombination rate 
+}
+
+function (logical) isParamutableLoci(integer pos) {
+	chr_pos = pos % L_CHR; //obtain position per chromosome
+	is_paramutable=F;
+	if (PARA_SPACE > 0.0)
+		is_paramutable = (chr_pos % PARA_SPACE == 0) & (chr_pos < PI_START);
+	return(is_paramutable);
+}
+
+modifyChild() {
+	mom = (parent1.sex == "F") ? parent1 else parent2;
+	mom_tes = mom.genomes.mutationsOfType(m2);
+	mom_produces_piRNA = F;
+	
+	if (size(mom_tes) > 0) {
+		mom_has_cluster = any(mom_tes.tag == TAG_IN_PI);
+		mom_has_paramut_te = any(isParamutableLoci(mom_tes.position));
+		//mom produces piRNA if piRNA cluster insertions OR TE insertion at paramutable loci + her own mom had piRNA:
+		mom_produces_piRNA = mom_has_cluster | (mom_has_paramut_te & mom.getValue("mom_has_piRNA"));
+	}
+	
+	child.setValue("mom_has_piRNA", mom_produces_piRNA);
+	return T;
+}
+
+
+1 early() {
+	sim.addSubpop("p1", N);
+	sim.setValue("last_mean_transposition", 0.0); //initialize effective transposition rate for log 
+	
+	founders = p1.individuals;
+	founders.setValue("mom_has_piRNA", F); //explicitly set "mom_has_piRNA" value for 1st generation
+	pi_count = 0;
+	
+	
+	// set up initial TE state
+	for (founderIndex in seqLen(N_FOUNDERS))
+	{
+		if (runif(1) < P_HAS_TE)
+		{ 		 //if TE present 
+			te_count = rnbinom(1, size = NBD_SIZE, prob=NBD_PROB); //initial TE count over carrier lines: NBD dist. 
+			
+			if (te_count > 0 )
+			{
+				startIndex = founderIndex * N_PER_LINE;
+				line = founders[startIndex:(startIndex + N_PER_LINE - 1)]; //subset to infested line 
+				
+				te_in_pi = (rbinom(te_count, 1, P_IN_PI) == 1); //individual TEs in/outside of piRNA cluster
+				te_chrom = sample(seqLen(N_CHR),te_count,replace=T); //sample chromosomes for TE insertion 
+				
+				te_pos = ifelse(te_in_pi, rdunif(te_count, PI_START, PI_END), rdunif(te_count, 0, PI_START - 1)); //sample position for TE insertion 
+				te_pos = te_pos + te_chrom*L_CHR; //adjust for chromosome 
+				
+				te_selcoeff = rbeta(n = te_count, alpha = SEL_ALPHA, beta = SEL_BETA); //sample selection coefficient
+				te_selcoeff = te_selcoeff *(-1); //negative selection
+				te_selcoeff[te_in_pi] = S_IN_PI; //no selection in piRNA clusters
+				te_target = (rbinom(te_count, 1, 0.5) != 0); //sample genome (1st wave= heterozygotes)
+				
+				for(i in seqLen(te_count)){ //add TEs
+					target = te_target[i] ? line.genome1 else line.genome2;
+					te_mut = target.addNewMutation(m2,te_selcoeff[i], te_pos[i]);
+					te_mut.tag = ifelse(te_in_pi[i], TAG_IN_PI, TAG_NOT_IN_PI);
+				}
+			}
+		}
+	}
+}
+
+early () {
+	inds = p1.individuals;
+	all_tes_tags = sim.mutationsOfType(m2).tag;
+	n_tes = size(all_tes_tags); //total TE count
+	n_cluster = sum(all_tes_tags == TAG_IN_PI); //cluster insertion count 
+	n_paramutable = sum(isParamutableLoci(sim.mutationsOfType(m2).position) & (all_tes_tags == TAG_NOT_IN_PI)); //paramutable TEs
+	avg_tes_per_genome = mean(p1.genomes.countOfMutationsOfType(m2)); //avg. TEs per haplotype
+	cluster_counts = sapply(inds, "sum(applyValue.genomes.mutationsOfType(m2).tag == TAG_IN_PI);");
+	avg_cluster_per_diploid = mean(cluster_counts); //avg. piRNA cluster insertions per individual
+	
+	if(exists("slimgui")) {
+		my_lines = paste("Tick:", sim.cycle, " TE count:", n_tes, " Avg. TE count:",  avg_tes_per_genome, " cluster count:", n_cluster," Avg. cluster count/indv:",avg_cluster_per_diploid, " paramutable TE count:", n_paramutable," u'(t-1):", sim.getValue("last_mean_transposition"), sep="");
+		print(my_lines);
+	}
+	
+	if(!exists("slimgui")) {
+		my_line=paste(sim.cycle, n_tes, n_cluster, n_paramutable, avg_tes_per_genome, avg_cluster_per_diploid, sim.getValue("last_mean_transposition"), P_TRANS, N_PER_LINE, SEL_ALPHA, SEL_BETA, P_IN_PI, P_HAS_TE,P_EXC, P_PARA, sep="\t");
+		my_header=paste("GEN", "N_TEs","N_cluster","N_paramutable", "CN_Hap", "CN_PI_indv", "last_eff_transP_rate", "trans_prob", "N_per_line", "sel_alpha", "sel_beta", "p_in_PI", "p_te","p_exc","p_para", sep = "\t");
+		
+		if(sim.cycle==1) writeFile(OUTFILE,my_header);
+		writeFile(OUTFILE,my_line,append=T);
+	}
+	if(n_tes > 100000 | avg_tes_per_genome > 1000 | n_tes == 0) sim.simulationFinished(); //avoid crashing, stop simulations if TE is lost
+
+}
+
+
+late() {
+	// TE jumping
+	inds = p1.individuals;
+	transposition_rate_per_ind = c();
+	
+	for (ind in inds)
+	{
+		all_tes = ind.genomes.mutationsOfType(m2);
+		has_cluster = any(all_tes.tag == TAG_IN_PI);
+		has_paramutations = ind.getValue("mom_has_piRNA") & any(isParamutableLoci(all_tes.position));
+		has_active_te = (!has_cluster & !has_paramutations);
+		
+		if (has_active_te & size(all_tes) > 0 ) //if TEs are present and active 
+		{
+			
+			/////////////////////
+			/// TE excision  ///
+			tes_genome1 = ind.genome1.mutationsOfType(m2); //TEs on 1st genome
+			jump_count_genome1 = rbinom(1, size(tes_genome1), P_TRANS); //number of TEs on 1st genome that will jump
+			excision_count_genome1 = sum(runif(jump_count_genome1, 0, 1)< P_EXC); //clean excision events, genome1
+			if(excision_count_genome1>0)
+			{
+				cut_TEs_genome1 = sample(tes_genome1, excision_count_genome1, replace=F);
+				ind.genome1.removeMutations(cut_TEs_genome1);
+			}
+			
+			tes_genome2 = ind.genome2.mutationsOfType(m2); //TEs on 2nd genome 
+			jump_count_genome2 = rbinom(1, size(tes_genome2), P_TRANS); //number of TEs on 2nd genome that will jump 
+			excision_count_genome2 = sum(runif(jump_count_genome2, 0, 1)< P_EXC); //clean excision events, genome2
+			if(excision_count_genome2>0)
+			{
+				cut_TEs_genome2 = sample(tes_genome2, excision_count_genome2, replace=F);
+				ind.genome2.removeMutations(cut_TEs_genome2);
+			}
+			
+			jump_count = jump_count_genome1 + jump_count_genome2; //total number of TEs that will jump 				
+			/////////////////////
+			
+			transposition_rate_per_ind = c(transposition_rate_per_ind, jump_count/size(all_tes));
+			
+			
+			if(jump_count>0){
+				
+				for (i in seqLen(jump_count))
+				{
+					te_chrom = sample(seqLen(N_CHR), 1); //sample chromosome
+					te_pos = rdunif(1, 0, L_CHR - 1); //sample position
+					te_in_pi = (te_pos >= PI_START); //determine if new TE insertion is in piRNA cluster
+					te_pos = te_pos + te_chrom*L_CHR; //adjust position for sampled chromosome 
+					
+					if(te_in_pi) { //determine selection based on insertion site 
+						te_selcoeff = S_IN_PI;
+					} else {
+						te_selcoeff = rbeta(n = 1, alpha = SEL_ALPHA, beta = SEL_BETA); //determine sel. coeff.
+						te_selcoeff = te_selcoeff * (-1);
+					}
+					te_target = sample(ind.genomes, 1);
+					te_mut = te_target.addNewMutation(m2, te_selcoeff, te_pos);
+					te_mut.tag = te_in_pi ? TAG_IN_PI else TAG_NOT_IN_PI;
+				}
+			}
+		} else {
+			transposition_rate_per_ind = c(transposition_rate_per_ind, 0); //if inactive TE: transposition rate = 0 	
+		}
+	}
+	
+	// store average effective transposition 
+	avg_transposition_rate = mean(transposition_rate_per_ind);
+	sim.setValue("last_mean_transposition", avg_transposition_rate);
+}
+
+120 late() { //stop after 120 generations
+	sim.simulationFinished();
+}

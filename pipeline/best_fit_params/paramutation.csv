@@ -1,0 +1,5 @@
+id,trans_prob,sel_alpha,sel_beta,p_in_PI,p_te,p_exc,p_para
+paramutations_sel_hot,0.370,0.415,10.661,0.010,0.308,0.233,0.020
+paramutations_neutral_hot,0.229,0.083,18.384,0.011,0.267,0.033,0.191
+paramutations_sel_cold,0.088,0.265,14.176,0.010,0.216,0.190,0.025
+paramutations_neutral_cold,0.074,0.070,16.968,0.011,0.359,0.203,0.064

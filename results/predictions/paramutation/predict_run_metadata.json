@@ -1,0 +1,29 @@
+{
+  "model_type": "excision-paramutation",
+  "input_params": [
+    "trans_prob",
+    "sel_alpha",
+    "sel_beta",
+    "p_in_PI",
+    "p_te",
+    "p_exc",
+    "p_para"
+  ],
+  "pred_gens": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100
+  ],
+  "checkpoint": "<project-root>/models/excision-paramutation/P-GP-9.pth",
+  "train_data": "<project-root>/data/paramutations/training_data.tsv",
+  "input_csv": "<project-root>/predictions/params_to_predict.csv",
+  "id_source": "'id' column",
+  "n_combinations": 4
+}

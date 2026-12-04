@@ -1,0 +1,132 @@
+{
+  "timestamp": "20260525_092313",
+  "checkpoint": "<project-root>/models/excision/P-GP-27.pth",
+  "train_data": "<project-root>/data/excision/training_data.tsv",
+  "emp_data": "<project-root>/data/emp/P-ele-invasions-emp.tsv",
+  "model_type": "excision",
+  "task_rank": 1,
+  "n_samples": 10000000,
+  "seed": 16388,
+  "top_n": 10000,
+  "store_preds": false,
+  "input_params": [
+    "trans_prob",
+    "sel_alpha",
+    "sel_beta",
+    "p_in_PI",
+    "p_te",
+    "p_exc"
+  ],
+  "pred_gens": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100
+  ],
+  "hot_gens": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60
+  ],
+  "cold_gens": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100
+  ],
+  "param_bounds": {
+    "trans_prob": [
+      0.0251162,
+      0.499968
+    ],
+    "sel_alpha": [
+      0.00113005,
+      0.499854
+    ],
+    "sel_beta": [
+      10.0015,
+      19.9964
+    ],
+    "p_in_PI": [
+      0.010017,
+      0.0999868
+    ],
+    "p_te": [
+      0.150086,
+      0.499899
+    ],
+    "p_exc": [
+      0.00106197,
+      0.249979
+    ]
+  },
+  "emp_hot_mean_CN": {
+    "10": 4.53,
+    "20": 15.0,
+    "30": 15.0733,
+    "40": 15.0067,
+    "50": 14.7,
+    "60": 15.6767
+  },
+  "emp_cold_mean_CN": {
+    "10": 1.4133,
+    "20": 2.1867,
+    "30": 3.5633,
+    "40": 8.82,
+    "50": 12.7067,
+    "60": 17.0567,
+    "70": 17.4633,
+    "80": 14.8267,
+    "90": 13.5967,
+    "100": 14.7233
+  },
+  "best_by_hot": {
+    "sum_NRMSE_hot": 0.607426,
+    "params": {
+      "trans_prob": 0.392975,
+      "sel_alpha": 0.472249,
+      "sel_beta": 10.305393,
+      "p_in_PI": 0.010458,
+      "p_te": 0.329227,
+      "p_exc": 0.242059
+    }
+  },
+  "best_by_cold": {
+    "sum_NRMSE_cold": 2.510133,
+    "params": {
+      "trans_prob": 0.128683,
+      "sel_alpha": 0.420504,
+      "sel_beta": 10.842321,
+      "p_in_PI": 0.010074,
+      "p_te": 0.360001,
+      "p_exc": 0.213746
+    }
+  },
+  "best_by_combined": {
+    "combined_score": 0.731568,
+    "params": {
+      "trans_prob": 0.144841,
+      "sel_alpha": 0.455971,
+      "sel_beta": 12.560781,
+      "p_in_PI": 0.011574,
+      "p_te": 0.494159,
+      "p_exc": 0.217625
+    }
+  },
+  "wall_time_s": 383.9
+}

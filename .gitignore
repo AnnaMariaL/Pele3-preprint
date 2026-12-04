@@ -1,0 +1,21 @@
+# --- Large files: not part of the repository ---------------------------------
+# full calibration results (10^7 combinations per model, ~1.5 GB); the repository
+# contains the summaries made by tools/summarize_calibration.R instead
+*.parquet
+
+# --- Output of re-running the pipeline / rendering ----------------------------
+sims_rerun/
+models_rerun/
+results_rerun/
+analysis/*.html
+analysis/*_files/
+
+# --- System / editor clutter -------------------------------------------------
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+logs/

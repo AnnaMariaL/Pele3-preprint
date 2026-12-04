@@ -1,0 +1,96 @@
+[2026-05-25 09:23:13] INFO  Device: cuda
+[2026-05-25 09:23:13] INFO    GPU : NVIDIA L40S
+[2026-05-25 09:23:13] INFO    VRAM: 47.7 GB
+[2026-05-25 09:23:13] INFO  Model type   : excision
+[2026-05-25 09:23:13] INFO  Input params : ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te', 'p_exc']
+[2026-05-25 09:23:13] INFO  PRED_GENS    : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+[2026-05-25 09:23:13] INFO  HOT_GENS     : [10, 20, 30, 40, 50, 60]  (n=6)
+[2026-05-25 09:23:13] INFO  COLD_GENS    : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]  (n=10)
+[2026-05-25 09:23:13] INFO  LHS samples  : 10,000,000
+[2026-05-25 09:23:13] INFO  Top-N output : 10,000
+[2026-05-25 09:23:13] INFO  Store preds  : False
+[2026-05-25 09:23:13] INFO  
+=== Step 0: Load training data for normalisation ===
+[2026-05-25 09:23:13] INFO    Reading: <project-root>/data/excision/training_data.tsv
+[2026-05-25 09:23:13] INFO    Training simulations: 2,000
+[2026-05-25 09:23:13] INFO      trans_prob        : [0.0251162, 0.499968]
+[2026-05-25 09:23:13] INFO      sel_alpha         : [0.00113005, 0.499854]
+[2026-05-25 09:23:13] INFO      sel_beta          : [10.0015, 19.9964]
+[2026-05-25 09:23:13] INFO      p_in_PI           : [0.010017, 0.0999868]
+[2026-05-25 09:23:13] INFO      p_te              : [0.150086, 0.499899]
+[2026-05-25 09:23:13] INFO      p_exc             : [0.00106197, 0.249979]
+[2026-05-25 09:23:13] INFO  
+=== Step 1: Build GP model ===
+[2026-05-25 09:23:13] INFO    Checkpoint   : <project-root>/models/excision/P-GP-27.pth
+[2026-05-25 09:23:13] INFO    GP parameters: 47
+[2026-05-25 09:23:13] INFO    Metadata     : {'model_type': 'excision', 'num_tasks': 10, 'num_input_dims': 6, 'task_rank': 1, 'time_points': [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 'input_params': ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te', 'p_exc'], 'round': 27, 'val_nrmse': 0.03365292772650719}
+[2026-05-25 09:23:13] INFO  
+=== Step 2: Load empirical data ===
+[2026-05-25 09:23:13] INFO    Reading empirical data: <project-root>/data/emp/P-ele-invasions-emp.tsv
+[2026-05-25 09:23:13] INFO    Hot  gens found : [10, 20, 30, 40, 50, 60]
+[2026-05-25 09:23:13] INFO    Cold gens found : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+[2026-05-25 09:23:13] INFO    Hot  mean CN/hap: gen10=4.53 (n=3)  gen20=15.00 (n=3)  gen30=15.07 (n=3)  gen40=15.01 (n=3)  gen50=14.70 (n=3)  gen60=15.68 (n=3)
+[2026-05-25 09:23:13] INFO    Cold mean CN/hap: gen10=1.41 (n=3)  gen20=2.19 (n=3)  gen30=3.56 (n=3)  gen40=8.82 (n=3)  gen50=12.71 (n=3)  gen60=17.06 (n=3)  gen70=17.46 (n=3)  gen80=14.83 (n=3)  gen90=13.60 (n=3)  gen100=14.72 (n=3)
+[2026-05-25 09:23:13] INFO  
+=== Step 3: LHS sampling ===
+[2026-05-25 09:23:13] INFO    LHS: 10,000,000 samples × 6 parameters  (seed=16388)
+[2026-05-25 09:23:15] INFO    LHS done in 2.3s
+[2026-05-25 09:23:16] INFO  
+=== Step 4: GP prediction ===
+[2026-05-25 09:23:16] INFO    GP prediction: 10,000,000 samples | 2,442 batches (batch_size=4,096)
+[2026-05-25 09:23:53] INFO      batch    244/2442  ( 10.0%)  elapsed=37s  ETA=337s
+[2026-05-25 09:24:29] INFO      batch    488/2442  ( 20.0%)  elapsed=74s  ETA=295s
+[2026-05-25 09:25:06] INFO      batch    732/2442  ( 30.0%)  elapsed=110s  ETA=258s
+[2026-05-25 09:25:43] INFO      batch    976/2442  ( 40.0%)  elapsed=147s  ETA=221s
+[2026-05-25 09:26:20] INFO      batch   1220/2442  ( 50.0%)  elapsed=184s  ETA=184s
+[2026-05-25 09:26:56] INFO      batch   1464/2442  ( 60.0%)  elapsed=221s  ETA=147s
+[2026-05-25 09:27:33] INFO      batch   1708/2442  ( 69.9%)  elapsed=258s  ETA=111s
+[2026-05-25 09:28:10] INFO      batch   1952/2442  ( 79.9%)  elapsed=294s  ETA=74s
+[2026-05-25 09:28:47] INFO      batch   2196/2442  ( 89.9%)  elapsed=331s  ETA=37s
+[2026-05-25 09:29:24] INFO      batch   2440/2442  ( 99.9%)  elapsed=368s  ETA=0s
+[2026-05-25 09:29:24] INFO      batch   2442/2442  (100.0%)  elapsed=368s  ETA=0s
+[2026-05-25 09:29:24] WARNING    Clipping 28,723 negative GP predictions to 0 (0.03% of all values)
+[2026-05-25 09:29:24] INFO  
+=== Step 5: Computing NRMSE ===
+[2026-05-25 09:29:24] INFO    --- HOT experiment ---
+[2026-05-25 09:29:25] INFO      gen   10: NRMSE  min=0.1310  median=0.4804  max=4.0639  (obs_mean=4.530)
+[2026-05-25 09:29:25] INFO      gen   20: NRMSE  min=0.0623  median=0.5845  max=4.3317  (obs_mean=15.000)
+[2026-05-25 09:29:26] INFO      gen   30: NRMSE  min=0.0938  median=0.4848  max=6.1985  (obs_mean=15.073)
+[2026-05-25 09:29:26] INFO      gen   40: NRMSE  min=0.0915  median=0.4333  max=7.3843  (obs_mean=15.007)
+[2026-05-25 09:29:26] INFO      gen   50: NRMSE  min=0.0692  median=0.3998  max=8.3835  (obs_mean=14.700)
+[2026-05-25 09:29:26] INFO      gen   60: NRMSE  min=0.0862  median=0.3970  max=8.3547  (obs_mean=15.677)
+[2026-05-25 09:29:26] INFO    --- COLD experiment ---
+[2026-05-25 09:29:27] INFO      gen   10: NRMSE  min=0.2085  median=1.1786  max=15.2253  (obs_mean=1.413)
+[2026-05-25 09:29:27] INFO      gen   20: NRMSE  min=0.2245  median=2.1050  max=35.5721  (obs_mean=2.187)
+[2026-05-25 09:29:28] INFO      gen   30: NRMSE  min=0.3190  median=1.6379  max=29.4494  (obs_mean=3.563)
+[2026-05-25 09:29:28] INFO      gen   40: NRMSE  min=0.3338  median=0.6148  max=13.2687  (obs_mean=8.820)
+[2026-05-25 09:29:28] INFO      gen   50: NRMSE  min=0.2648  median=0.4684  max=9.8588  (obs_mean=12.707)
+[2026-05-25 09:29:28] INFO      gen   60: NRMSE  min=0.2273  median=0.4642  max=7.6008  (obs_mean=17.057)
+[2026-05-25 09:29:28] INFO      gen   70: NRMSE  min=0.1696  median=0.4331  max=7.7921  (obs_mean=17.463)
+[2026-05-25 09:29:28] INFO      gen   80: NRMSE  min=0.1570  median=0.3982  max=9.7362  (obs_mean=14.827)
+[2026-05-25 09:29:28] INFO      gen   90: NRMSE  min=0.1390  median=0.3886  max=11.0076  (obs_mean=13.597)
+[2026-05-25 09:29:29] INFO      gen  100: NRMSE  min=0.1719  median=0.4001  max=10.0738  (obs_mean=14.723)
+[2026-05-25 09:29:29] INFO  
+  Summary:
+[2026-05-25 09:29:29] INFO      sum_NRMSE_hot  : min=0.6074  median=2.7264  max=37.9823
+[2026-05-25 09:29:29] INFO      sum_NRMSE_cold : min=2.5101  median=7.8784  max=147.1725
+[2026-05-25 09:29:29] INFO      mean_NRMSE_hot : min=0.1012  median=0.4544  max=6.3304
+[2026-05-25 09:29:29] INFO      mean_NRMSE_cold: min=0.2510  median=0.7878  max=14.7172
+[2026-05-25 09:29:29] INFO      combined_score : min=0.7316  median=1.2350  max=21.0476
+[2026-05-25 09:29:29] INFO  
+=== Step 6: Saving results ===
+[2026-05-25 09:29:30] INFO    Writing full results → <project-root>/calibration/excision/genomeDK_20260525_092304/calibration_results.parquet
+[2026-05-25 09:29:32] INFO    Parquet: 502.5 MB  (2.0s)
+[2026-05-25 09:29:32] INFO    DataFrame columns: ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te', 'p_exc', 'sum_NRMSE_hot', 'mean_NRMSE_hot', 'sum_NRMSE_cold', 'mean_NRMSE_cold', 'combined_score']
+[2026-05-25 09:29:33] INFO    Saved top-10000 by sum_NRMSE_hot → <project-root>/calibration/excision/genomeDK_20260525_092304/calibration_top10000_hot.tsv
+[2026-05-25 09:29:35] INFO    Saved top-10000 by sum_NRMSE_cold → <project-root>/calibration/excision/genomeDK_20260525_092304/calibration_top10000_cold.tsv
+[2026-05-25 09:29:37] INFO    Saved top-10000 by combined_score → <project-root>/calibration/excision/genomeDK_20260525_092304/calibration_top10000_combined.tsv
+[2026-05-25 09:29:37] INFO    Metadata → <project-root>/calibration/excision/genomeDK_20260525_092304/calibration_metadata.json
+[2026-05-25 09:29:37] INFO  
+=== Best-fit parameter sets ===
+[2026-05-25 09:29:37] INFO    Hot (primary)         : sum_NRMSE_hot=0.6074  | trans_prob=0.3930  sel_alpha=0.4722  sel_beta=10.3054  p_in_PI=0.0105  p_te=0.3292  p_exc=0.2421
+[2026-05-25 09:29:37] INFO    Cold (validation)     : sum_NRMSE_cold=2.5101  | trans_prob=0.1287  sel_alpha=0.4205  sel_beta=10.8423  p_in_PI=0.0101  p_te=0.3600  p_exc=0.2137
+[2026-05-25 09:29:37] INFO    Combined              : combined_score=0.7316  | trans_prob=0.1448  sel_alpha=0.4560  sel_beta=12.5608  p_in_PI=0.0116  p_te=0.4942  p_exc=0.2176
+[2026-05-25 09:29:37] INFO  
+Total wall time: 384s (6.4 min)
+[2026-05-25 09:29:37] INFO  Done.

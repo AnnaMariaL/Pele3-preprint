@@ -1,0 +1,152 @@
+[2026-05-15 08:32:49] INFO  Device      : cuda
+[2026-05-15 08:32:49] INFO    GPU       : NVIDIA L40S
+[2026-05-15 08:32:49] INFO    VRAM      : 47.7 GB
+[2026-05-15 08:32:49] INFO  Model type  : default
+[2026-05-15 08:32:49] INFO  Input params: ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te']
+[2026-05-15 08:32:49] INFO  Num tasks   : 10
+[2026-05-15 08:32:49] INFO  Total steps : 100 rounds × 50 steps = 5,000
+[2026-05-15 08:32:49] INFO  Early stop  : patience=15 rounds
+[2026-05-15 08:32:49] INFO  Loading data ...
+[2026-05-15 08:32:49] INFO    train : 1500 simulations
+[2026-05-15 08:32:49] INFO    val   : 3000 simulations
+[2026-05-15 08:32:49] INFO    test  : 5000 simulations
+[2026-05-15 08:32:50] INFO  Tensor       shape                dtype          device
+[2026-05-15 08:32:50] INFO  -------------------------------------------------------
+[2026-05-15 08:32:50] INFO  train_x      torch.Size([1500, 5]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  train_y      torch.Size([1500, 10]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  val_x        torch.Size([3000, 5]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  val_y        torch.Size([3000, 10]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  test_x       torch.Size([5000, 5]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  test_y       torch.Size([5000, 10]) torch.float32  cuda:0
+[2026-05-15 08:32:50] INFO  Trainable parameters: 46
+[2026-05-15 08:33:06] INFO  Round   1/100  lr=0.01000  loss=5.1034  train_nrmse=0.1666  val_nrmse=0.1670  neg=33  ✓ best
+[2026-05-15 08:33:12] INFO  Round   2/100  lr=0.01000  loss=3.4501  train_nrmse=0.1220  val_nrmse=0.1268  neg=43  ✓ best
+[2026-05-15 08:33:18] INFO  Round   3/100  lr=0.01000  loss=2.7779  train_nrmse=0.0992  val_nrmse=0.1082  neg=45  ✓ best
+[2026-05-15 08:33:24] INFO  Round   4/100  lr=0.01000  loss=2.4382  train_nrmse=0.0852  val_nrmse=0.0972  neg=41  ✓ best
+[2026-05-15 08:33:31] INFO  Round   5/100  lr=0.01000  loss=2.2387  train_nrmse=0.0756  val_nrmse=0.0897  neg=40  ✓ best
+[2026-05-15 08:33:37] INFO  Round   6/100  lr=0.01000  loss=2.1070  train_nrmse=0.0684  val_nrmse=0.0841  neg=38  ✓ best
+[2026-05-15 08:33:43] INFO  Round   7/100  lr=0.01000  loss=2.0097  train_nrmse=0.0625  val_nrmse=0.0795  neg=31  ✓ best
+[2026-05-15 08:33:49] INFO  Round   8/100  lr=0.01000  loss=1.9302  train_nrmse=0.0575  val_nrmse=0.0756  neg=27  ✓ best
+[2026-05-15 08:33:55] INFO  Round   9/100  lr=0.01000  loss=1.8600  train_nrmse=0.0529  val_nrmse=0.0721  neg=24  ✓ best
+[2026-05-15 08:34:01] INFO  Round  10/100  lr=0.01000  loss=1.7943  train_nrmse=0.0487  val_nrmse=0.0689  neg=23  ✓ best
+[2026-05-15 08:34:08] INFO  Round  11/100  lr=0.01000  loss=1.7302  train_nrmse=0.0448  val_nrmse=0.0661  neg=25  ✓ best
+[2026-05-15 08:34:14] INFO  Round  12/100  lr=0.01000  loss=1.6663  train_nrmse=0.0412  val_nrmse=0.0635  neg=25  ✓ best
+[2026-05-15 08:34:20] INFO  Round  13/100  lr=0.01000  loss=1.6014  train_nrmse=0.0378  val_nrmse=0.0611  neg=25  ✓ best
+[2026-05-15 08:34:26] INFO  Round  14/100  lr=0.01000  loss=1.5350  train_nrmse=0.0347  val_nrmse=0.0589  neg=23  ✓ best
+[2026-05-15 08:34:32] INFO  Round  15/100  lr=0.01000  loss=1.4668  train_nrmse=0.0317  val_nrmse=0.0568  neg=22  ✓ best
+[2026-05-15 08:34:39] INFO  Round  16/100  lr=0.01000  loss=1.3968  train_nrmse=0.0288  val_nrmse=0.0549  neg=16  ✓ best
+[2026-05-15 08:34:45] INFO  Round  17/100  lr=0.01000  loss=1.3254  train_nrmse=0.0261  val_nrmse=0.0532  neg=12  ✓ best
+[2026-05-15 08:34:51] INFO  Round  18/100  lr=0.01000  loss=1.2530  train_nrmse=0.0237  val_nrmse=0.0515  neg=11  ✓ best
+[2026-05-15 08:34:57] INFO  Round  19/100  lr=0.01000  loss=1.1803  train_nrmse=0.0214  val_nrmse=0.0500  neg=10  ✓ best
+[2026-05-15 08:35:03] INFO  Round  20/100  lr=0.01000  loss=1.1083  train_nrmse=0.0194  val_nrmse=0.0485  neg=9  ✓ best
+[2026-05-15 08:35:09] INFO  Round  21/100  lr=0.01000  loss=1.0377  train_nrmse=0.0176  val_nrmse=0.0471  neg=8  ✓ best
+[2026-05-15 08:35:16] INFO  Round  22/100  lr=0.01000  loss=0.9696  train_nrmse=0.0159  val_nrmse=0.0457  neg=7  ✓ best
+[2026-05-15 08:35:22] INFO  Round  23/100  lr=0.01000  loss=0.9047  train_nrmse=0.0145  val_nrmse=0.0444  neg=6  ✓ best
+[2026-05-15 08:35:28] INFO  Round  24/100  lr=0.01000  loss=0.8438  train_nrmse=0.0132  val_nrmse=0.0432  neg=6  ✓ best
+[2026-05-15 08:35:34] INFO  Round  25/100  lr=0.01000  loss=0.7873  train_nrmse=0.0120  val_nrmse=0.0422  neg=5  ✓ best
+[2026-05-15 08:35:40] INFO  Round  26/100  lr=0.01000  loss=0.7356  train_nrmse=0.0110  val_nrmse=0.0413  neg=4  ✓ best
+[2026-05-15 08:35:47] INFO  Round  27/100  lr=0.01000  loss=0.6885  train_nrmse=0.0101  val_nrmse=0.0407  neg=4  ✓ best
+[2026-05-15 08:35:53] INFO  Round  28/100  lr=0.01000  loss=0.6456  train_nrmse=0.0093  val_nrmse=0.0403  neg=3  ✓ best
+[2026-05-15 08:35:59] INFO  Round  29/100  lr=0.01000  loss=0.6067  train_nrmse=0.0085  val_nrmse=0.0401  neg=2  ✓ best
+[2026-05-15 08:36:05] INFO  Round  30/100  lr=0.01000  loss=0.5712  train_nrmse=0.0079  val_nrmse=0.0401  neg=1  ✓ best
+[2026-05-15 08:36:11] INFO  Round  31/100  lr=0.01000  loss=0.5390  train_nrmse=0.0073  val_nrmse=0.0401  neg=0
+[2026-05-15 08:36:18] INFO  Round  32/100  lr=0.01000  loss=0.5096  train_nrmse=0.0068  val_nrmse=0.0403  neg=0
+[2026-05-15 08:36:24] INFO  Round  33/100  lr=0.01000  loss=0.4827  train_nrmse=0.0063  val_nrmse=0.0405  neg=0
+[2026-05-15 08:36:30] INFO  Round  34/100  lr=0.01000  loss=0.4581  train_nrmse=0.0059  val_nrmse=0.0407  neg=0
+[2026-05-15 08:36:36] INFO  Round  35/100  lr=0.01000  loss=0.4351  train_nrmse=0.0055  val_nrmse=0.0410  neg=0
+[2026-05-15 08:36:42] INFO  Round  36/100  lr=0.01000  loss=0.4138  train_nrmse=0.0052  val_nrmse=0.0413  neg=0
+[2026-05-15 08:36:49] INFO  Round  37/100  lr=0.01000  loss=0.3937  train_nrmse=0.0049  val_nrmse=0.0416  neg=0
+[2026-05-15 08:36:55] INFO  Round  38/100  lr=0.01000  loss=0.3749  train_nrmse=0.0046  val_nrmse=0.0419  neg=0
+[2026-05-15 08:37:01] INFO  Round  39/100  lr=0.01000  loss=0.3575  train_nrmse=0.0044  val_nrmse=0.0421  neg=0
+[2026-05-15 08:37:07] INFO  Round  40/100  lr=0.01000  loss=0.3409  train_nrmse=0.0042  val_nrmse=0.0424  neg=0
+[2026-05-15 08:37:13] INFO  Round  41/100  lr=0.01000  loss=0.3255  train_nrmse=0.0040  val_nrmse=0.0426  neg=0
+[2026-05-15 08:37:20] INFO  Round  42/100  lr=0.01000  loss=0.3111  train_nrmse=0.0039  val_nrmse=0.0428  neg=0
+[2026-05-15 08:37:26] INFO  Round  43/100  lr=0.01000  loss=0.2976  train_nrmse=0.0038  val_nrmse=0.0430  neg=0
+[2026-05-15 08:37:32] INFO  Round  44/100  lr=0.01000  loss=0.2848  train_nrmse=0.0037  val_nrmse=0.0432  neg=0
+[2026-05-15 08:37:38] INFO  Round  45/100  lr=0.01000  loss=0.2722  train_nrmse=0.0037  val_nrmse=0.0433  neg=0
+[2026-05-15 08:37:38] INFO  Early stopping triggered at round 45 (no improvement for 15 rounds).
+[2026-05-15 08:37:38] INFO  
+Training complete. Ran 45 rounds.
+[2026-05-15 08:37:38] INFO  Best checkpoint: round 29  (val_nrmse=0.0401)  → P-GP-29.pth
+[2026-05-15 08:37:38] INFO  Loading best checkpoint for test-set evaluation ...
+[2026-05-15 08:37:39] INFO    Stored val NRMSE  : 0.0401
+[2026-05-15 08:37:39] INFO    Reloaded val NRMSE: 0.0401
+[2026-05-15 08:37:39] INFO  
+Test RMSE per time point:
+[2026-05-15 08:37:39] INFO    gen   10: 0.1268
+[2026-05-15 08:37:39] INFO    gen   20: 0.2173
+[2026-05-15 08:37:39] INFO    gen   30: 0.3290
+[2026-05-15 08:37:39] INFO    gen   40: 0.4133
+[2026-05-15 08:37:39] INFO    gen   50: 0.4896
+[2026-05-15 08:37:39] INFO    gen   60: 0.5586
+[2026-05-15 08:37:39] INFO    gen   70: 0.6144
+[2026-05-15 08:37:39] INFO    gen   80: 0.6773
+[2026-05-15 08:37:39] INFO    gen   90: 0.7337
+[2026-05-15 08:37:39] INFO    gen  100: 0.8060
+[2026-05-15 08:37:39] INFO  Overall test RMSE : 0.5402
+[2026-05-15 08:37:39] INFO  
+Test NRMSE per time point:
+[2026-05-15 08:37:39] INFO    gen   10: 0.0284
+[2026-05-15 08:37:39] INFO    gen   20: 0.0214
+[2026-05-15 08:37:39] INFO    gen   30: 0.0245
+[2026-05-15 08:37:39] INFO    gen   40: 0.0268
+[2026-05-15 08:37:39] INFO    gen   50: 0.0291
+[2026-05-15 08:37:39] INFO    gen   60: 0.0314
+[2026-05-15 08:37:39] INFO    gen   70: 0.0332
+[2026-05-15 08:37:39] INFO    gen   80: 0.0354
+[2026-05-15 08:37:39] INFO    gen   90: 0.0375
+[2026-05-15 08:37:39] INFO    gen  100: 0.0404
+[2026-05-15 08:37:39] INFO  Overall test NRMSE: 0.0308
+[2026-05-15 08:37:40] INFO  
+Predictions saved → <project-root>/models/default/P-GP-predict.tsv
+[2026-05-15 08:37:40] INFO  
+All outputs in: <project-root>/models/default
+[2026-05-15 08:37:40] INFO    P-GP-0.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-1.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-10.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-11.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-12.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-13.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-14.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-15.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-16.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-17.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-18.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-19.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-2.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-20.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-21.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-22.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-23.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-24.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-25.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-26.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-27.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-28.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-29.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-3.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-30.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-31.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-32.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-33.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-34.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-35.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-36.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-37.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-38.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-39.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-4.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-40.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-41.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-42.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-43.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-44.pth                                         9,623 bytes
+[2026-05-15 08:37:40] INFO    P-GP-5.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-6.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-7.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-8.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-9.pth                                          9,598 bytes
+[2026-05-15 08:37:40] INFO    P-GP-predict.tsv                               12,534,772 bytes
+[2026-05-15 08:37:40] INFO    stats-GP.tsv                                        3,145 bytes
+[2026-05-15 08:37:40] INFO    train_20260515_083249.log                          13,065 bytes
+[2026-05-15 08:37:40] INFO  Done.

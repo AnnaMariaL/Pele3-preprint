@@ -1,0 +1,64 @@
+[2026-05-15 14:24:39] INFO  Using device: cuda
+[2026-05-15 14:24:39] INFO    GPU: NVIDIA L40S
+[2026-05-15 14:24:39] INFO    VRAM: 47.7 GB
+[2026-05-15 14:24:39] INFO  Model type   : excision
+[2026-05-15 14:24:39] INFO  Input params : ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te', 'p_exc']
+[2026-05-15 14:24:39] INFO  SA pow2      : 17  → 1,835,008 model evals
+[2026-05-15 14:24:39] INFO  Second-order : True
+[2026-05-15 14:24:39] INFO  Loading training data ...
+[2026-05-15 14:24:39] INFO  Building GP model ...
+[2026-05-15 14:24:39] INFO  Checkpoint loaded: <project-root>/models/excision/P-GP-27.pth
+[2026-05-15 14:24:39] INFO  Trainable parameters: 47
+[2026-05-15 14:24:39] INFO  Checkpoint metadata: {'model_type': 'excision', 'num_tasks': 10, 'num_input_dims': 6, 'task_rank': 1, 'time_points': [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 'input_params': ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te', 'p_exc'], 'round': 27, 'val_nrmse': 0.03365292772650719}
+[2026-05-15 14:24:39] INFO  === Analysis A: Single time-point SA (gen 100) ===
+[2026-05-15 14:24:41] INFO    Sobol' sample size: 1,835,008 points
+[2026-05-15 14:24:41] INFO    Running GP predictions in 448 batches (batch_size=4,096, N=1,835,008) ...
+[2026-05-15 14:25:00] INFO      batch 89/448 done
+[2026-05-15 14:25:13] INFO      batch 178/448 done
+[2026-05-15 14:25:26] INFO      batch 267/448 done
+[2026-05-15 14:25:40] INFO      batch 356/448 done
+[2026-05-15 14:25:53] INFO      batch 445/448 done
+[2026-05-15 14:25:53] INFO    GP predictions complete.
+[2026-05-15 14:25:53] INFO    Output stats gen 100: mean=17.383  std=12.908  min=0.145  max=157.510
+[2026-05-15 14:26:04] INFO    Saved → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_single_gen100.tsv
+[2026-05-15 14:26:06] INFO  === Analysis B: SA for all time points ===
+[2026-05-15 14:26:16] INFO    gen   10: top S1=trans_prob (0.6527)  |  top ST=trans_prob (0.7994)
+[2026-05-15 14:26:27] INFO    gen   20: top S1=trans_prob (0.4448)  |  top ST=trans_prob (0.6347)
+[2026-05-15 14:26:37] INFO    gen   30: top S1=trans_prob (0.3444)  |  top ST=p_in_PI (0.5094)
+[2026-05-15 14:26:48] INFO    gen   40: top S1=p_in_PI (0.3470)  |  top ST=p_in_PI (0.5368)
+[2026-05-15 14:26:59] INFO    gen   50: top S1=p_in_PI (0.3587)  |  top ST=p_in_PI (0.5505)
+[2026-05-15 14:27:09] INFO    gen   60: top S1=p_in_PI (0.3625)  |  top ST=p_in_PI (0.5569)
+[2026-05-15 14:27:19] INFO    gen   70: top S1=p_in_PI (0.3619)  |  top ST=p_in_PI (0.5587)
+[2026-05-15 14:27:30] INFO    gen   80: top S1=p_in_PI (0.3585)  |  top ST=p_in_PI (0.5578)
+[2026-05-15 14:27:41] INFO    gen   90: top S1=p_in_PI (0.3537)  |  top ST=p_in_PI (0.5552)
+[2026-05-15 14:27:51] INFO    gen  100: top S1=p_in_PI (0.3509)  |  top ST=p_in_PI (0.5519)
+[2026-05-15 14:27:51] INFO    Saved → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_all_gens.tsv
+[2026-05-15 14:27:51] INFO    Saved → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_all_gens_second_order.tsv
+[2026-05-15 14:27:52] INFO    Saved second-order summary → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_top_second_order.tsv
+[2026-05-15 14:27:52] INFO  === Analysis C: Time-series aggregate SA ===
+[2026-05-15 14:27:52] INFO    Mean CN: mean=13.322  std=9.806
+[2026-05-15 14:28:02] INFO    Saved → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_aggregate.tsv
+[2026-05-15 14:28:02] INFO    Saved summary → <project-root>/sensitivity/excision/genomeDK_20260515_142356/SA_summary_ranked.tsv
+[2026-05-15 14:28:02] INFO  
+       parameter  S1_mean  S1_conf_mean  ST_mean  ST_conf_mean
+rank                                                          
+1        p_in_PI   0.3193        0.0068   0.5076        0.0084
+2     trans_prob   0.2665        0.0047   0.3865        0.0072
+3      sel_alpha   0.1654        0.0047   0.3157        0.0061
+4          p_exc   0.0166        0.0012   0.0279        0.0005
+5       sel_beta   0.0076        0.0009   0.0142        0.0003
+6           p_te   0.0000        0.0001   0.0002        0.0000
+[2026-05-15 14:28:02] INFO  
+All output files in: <project-root>/sensitivity/excision/genomeDK_20260515_142356
+[2026-05-15 14:28:02] INFO    SA_CN_mean.pdf                                          16,069 bytes
+[2026-05-15 14:28:02] INFO    SA_aggregate.tsv                                           640 bytes
+[2026-05-15 14:28:02] INFO    SA_all_gens.tsv                                          5,765 bytes
+[2026-05-15 14:28:02] INFO    SA_all_gens_second_order.tsv                             9,422 bytes
+[2026-05-15 14:28:02] INFO    SA_heatmap.pdf                                          23,475 bytes
+[2026-05-15 14:28:02] INFO    SA_single_gen100.pdf                                    15,323 bytes
+[2026-05-15 14:28:02] INFO    SA_single_gen100.tsv                                       617 bytes
+[2026-05-15 14:28:02] INFO    SA_summary_ranked.tsv                                      620 bytes
+[2026-05-15 14:28:02] INFO    SA_timeseries_trajectories.pdf                          26,745 bytes
+[2026-05-15 14:28:02] INFO    SA_top_second_order.tsv                                    924 bytes
+[2026-05-15 14:28:02] INFO    sa_run_20260515_142438.log                               5,526 bytes
+[2026-05-15 14:28:02] INFO  Done.

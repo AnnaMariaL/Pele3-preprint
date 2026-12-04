@@ -1,0 +1,63 @@
+[2026-05-15 08:50:51] INFO  Using device: cuda
+[2026-05-15 08:50:51] INFO    GPU: NVIDIA L40S
+[2026-05-15 08:50:51] INFO    VRAM: 47.7 GB
+[2026-05-15 08:50:51] INFO  Model type   : default
+[2026-05-15 08:50:51] INFO  Input params : ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te']
+[2026-05-15 08:50:51] INFO  SA pow2      : 17  → 1,572,864 model evals
+[2026-05-15 08:50:51] INFO  Second-order : True
+[2026-05-15 08:50:51] INFO  Loading training data ...
+[2026-05-15 08:50:51] INFO  Building GP model ...
+[2026-05-15 08:50:51] INFO  Checkpoint loaded: <project-root>/models/default/P-GP-29.pth
+[2026-05-15 08:50:51] INFO  Trainable parameters: 46
+[2026-05-15 08:50:51] INFO  Checkpoint metadata: {'model_type': 'default', 'num_tasks': 10, 'num_input_dims': 5, 'task_rank': 1, 'time_points': [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 'input_params': ['trans_prob', 'sel_alpha', 'sel_beta', 'p_in_PI', 'p_te'], 'round': 29, 'val_nrmse': 0.04006218910217285}
+[2026-05-15 08:50:51] INFO  === Analysis A: Single time-point SA (gen 100) ===
+[2026-05-15 08:50:53] INFO    Sobol' sample size: 1,572,864 points
+[2026-05-15 08:50:53] INFO    Running GP predictions in 384 batches (batch_size=4,096, N=1,572,864) ...
+[2026-05-15 08:51:01] INFO      batch 76/384 done
+[2026-05-15 08:51:09] INFO      batch 152/384 done
+[2026-05-15 08:51:16] INFO      batch 228/384 done
+[2026-05-15 08:51:23] INFO      batch 304/384 done
+[2026-05-15 08:51:31] INFO      batch 380/384 done
+[2026-05-15 08:51:31] INFO    GP predictions complete.
+[2026-05-15 08:51:31] INFO    Output stats gen 100: mean=19.894  std=14.697  min=1.011  max=179.777
+[2026-05-15 08:51:49] INFO    Saved → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_single_gen100.tsv
+[2026-05-15 08:51:51] INFO  === Analysis B: SA for all time points ===
+[2026-05-15 08:52:06] INFO    gen   10: top S1=trans_prob (0.6735)  |  top ST=trans_prob (0.8183)
+[2026-05-15 08:52:13] INFO    gen   20: top S1=trans_prob (0.4368)  |  top ST=trans_prob (0.6236)
+[2026-05-15 08:52:21] INFO    gen   30: top S1=p_in_PI (0.3302)  |  top ST=p_in_PI (0.5199)
+[2026-05-15 08:52:29] INFO    gen   40: top S1=p_in_PI (0.3510)  |  top ST=p_in_PI (0.5423)
+[2026-05-15 08:52:36] INFO    gen   50: top S1=p_in_PI (0.3590)  |  top ST=p_in_PI (0.5528)
+[2026-05-15 08:52:44] INFO    gen   60: top S1=p_in_PI (0.3597)  |  top ST=p_in_PI (0.5569)
+[2026-05-15 08:52:51] INFO    gen   70: top S1=p_in_PI (0.3562)  |  top ST=p_in_PI (0.5566)
+[2026-05-15 08:52:59] INFO    gen   80: top S1=p_in_PI (0.3506)  |  top ST=p_in_PI (0.5538)
+[2026-05-15 08:53:06] INFO    gen   90: top S1=p_in_PI (0.3441)  |  top ST=p_in_PI (0.5495)
+[2026-05-15 08:53:14] INFO    gen  100: top S1=p_in_PI (0.3371)  |  top ST=p_in_PI (0.5448)
+[2026-05-15 08:53:14] INFO    Saved → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_all_gens.tsv
+[2026-05-15 08:53:14] INFO    Saved → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_all_gens_second_order.tsv
+[2026-05-15 08:53:15] INFO    Saved second-order summary → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_top_second_order.tsv
+[2026-05-15 08:53:15] INFO  === Analysis C: Time-series aggregate SA ===
+[2026-05-15 08:53:15] INFO    Mean CN: mean=15.465  std=11.225
+[2026-05-15 08:53:22] INFO    Saved → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_aggregate.tsv
+[2026-05-15 08:53:22] INFO    Saved summary → <project-root>/sensitivity/default/genomeDK_20260515_085035/SA_summary_ranked.tsv
+[2026-05-15 08:53:22] INFO  
+       parameter  S1_mean  S1_conf_mean  ST_mean  ST_conf_mean
+rank                                                          
+1        p_in_PI   0.3206        0.0068   0.5122        0.0084
+2     trans_prob   0.2531        0.0046   0.3680        0.0071
+3      sel_alpha   0.1921        0.0051   0.3568        0.0069
+4       sel_beta   0.0081        0.0009   0.0143        0.0003
+5           p_te   0.0000        0.0001   0.0002        0.0000
+[2026-05-15 08:53:22] INFO  
+All output files in: <project-root>/sensitivity/default/genomeDK_20260515_085035
+[2026-05-15 08:53:22] INFO    SA_CN_mean.pdf                                          15,890 bytes
+[2026-05-15 08:53:22] INFO    SA_aggregate.tsv                                           539 bytes
+[2026-05-15 08:53:22] INFO    SA_all_gens.tsv                                          4,816 bytes
+[2026-05-15 08:53:22] INFO    SA_all_gens_second_order.tsv                             6,375 bytes
+[2026-05-15 08:53:22] INFO    SA_heatmap.pdf                                          23,219 bytes
+[2026-05-15 08:53:22] INFO    SA_single_gen100.pdf                                    15,138 bytes
+[2026-05-15 08:53:22] INFO    SA_single_gen100.tsv                                       527 bytes
+[2026-05-15 08:53:22] INFO    SA_summary_ranked.tsv                                      530 bytes
+[2026-05-15 08:53:22] INFO    SA_timeseries_trajectories.pdf                          25,168 bytes
+[2026-05-15 08:53:22] INFO    SA_top_second_order.tsv                                    634 bytes
+[2026-05-15 08:53:22] INFO    sa_run_20260515_085051.log                               5,433 bytes
+[2026-05-15 08:53:22] INFO  Done.
