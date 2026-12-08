@@ -2,7 +2,7 @@
 
 Code, trained models and results accompanying the preprint
 
-> Langmüller AM. Exploring P-element invasion dynamics in experimental *D. simulans* populations through variance-based sensitivity analysis. *bioRxiv* (2026). doi: _to be added_
+> Langmüller AM. Exploring P-element invasion dynamics in experimental *D. simulans* populations through variance-based sensitivity analysis. *bioRxiv* (2026). doi: [https://doi.org/10.64898/2026.12.04.771372](https://doi.org/10.64898/2026.12.04.771372)
 
 We simulate P-element invasions with an individual-based model in SLiM (three variants: **basic**, **excision**, **paramutation**), train Gaussian Process (GP) surrogate models on the simulations, run time-resolved Sobol' sensitivity analyses on the GPs, and calibrate the GPs against two experimental evolution studies (hot and cold temperature regimes).
 
